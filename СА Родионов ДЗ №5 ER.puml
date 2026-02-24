@@ -1,0 +1,162 @@
+@startuml
+skinparam style strictuml
+
+entity "Пользователь" as User {
+    *пользовательId : UUID <<PK>>
+    --
+    *тип : TEXT            'CLIENT, EMPLOYEE
+    клиентId : UUID <<FK>> UNIQUE ?
+    сотрудникId : UUID <<FK>> UNIQUE ?
+    созданоВ : TIMESTAMP
+}
+
+entity "Клиент" as Client {
+    *клиентId : UUID <<PK>>
+    --
+    фамилия : TEXT
+    имя : TEXT
+    отчество : TEXT
+    телефон : TEXT
+    email : TEXT
+    созданоВ : TIMESTAMP
+}
+
+entity "Сотрудник" as Employee {
+    *сотрудникId : UUID <<PK>>
+    --
+    *отделениеId : UUID <<FK>>
+    *ФИО : TEXT
+    рабочийEmail : TEXT
+    рабочийТелефон : TEXT
+    должность : TEXT
+}
+
+entity "Счет" as Account {
+    *счетId : UUID <<PK>>
+    --
+    *клиентId : UUID <<FK>>
+    *номерСчета : TEXT
+    типСчета : TEXT
+    валюта : TEXT
+    баланс : DECIMAL(18,2)
+    открытВ : TIMESTAMP
+    закрытВ : TIMESTAMP ?
+}
+
+entity "Отделение" as Branch {
+    *отделениеId : UUID <<PK>>
+    --
+    *адрес : TEXT
+    телефон : TEXT
+    режимРаботы : TEXT
+    руководительId : UUID <<FK>>   'FK -> Employee
+}
+
+entity "СправочникСтатусовЗаказа" as OrderStatus {
+    *статусЗаказаId : UUID <<PK>>
+    --
+    *код : TEXT UNIQUE
+    *название : TEXT
+}
+
+entity "Заказ" as Order {
+    *заказId : UUID <<PK>>
+    --
+    *клиентId : UUID <<FK>>
+    *счетId : UUID <<FK>>
+    *отделениеId : UUID <<FK>>
+    *статусЗаказаId : UUID <<FK>>
+    *сумма : DECIMAL(18,2)
+    *комиссия : DECIMAL(18,2)
+    датаПолученияПлан : DATE
+    датаВыдачиФакт : DATE ?
+    созданоВ : TIMESTAMP
+    измененоВ : TIMESTAMP
+}
+
+entity "ИсторияСтатусовЗаказа" as History {
+  *историяId : UUID <<PK>>
+  --
+  *заказId : UUID <<FK>>
+  *статусЗаказаId : UUID <<FK>>
+  *измененоВ : TIMESTAMP
+  измененоПользователемId : UUID <<FK>> ?
+  комментарий : TEXT ?
+  причинаОтмены : TEXT ?
+  инициаторОтменыПользовательId : UUID <<FK>> ?
+}
+
+entity "ЗаявкаНаПеревозку" as TransportRequest {
+  *перевозкаId : UUID <<PK>>
+  --
+  *заказId : UUID <<FK>>
+  *сумма : DECIMAL(18,2)
+  планДатаДоставки : DATE
+  статус : TEXT
+  созданоВ : TIMESTAMP
+}
+
+entity "СправочникСтатусовИнкассации" as CollectionStatus {
+    *статусИнкассацииId : UUID <<PK>>
+    --
+    *код : TEXT UNIQUE
+    *название : TEXT
+}
+
+entity "Инкассация" as Collection {
+    *инкассацияId : UUID <<PK>>
+    --
+    *перевозкаId : UUID <<FK>> UNIQUE
+    *отделениеId : UUID <<FK>>
+    *статусИнкассацииId : UUID <<FK>>
+    *суммаИнкассации : DECIMAL(18,2)
+    датаДоставки : DATE
+    инкассатор : TEXT ?
+    подтвержденоВ : TIMESTAMP ?
+}
+
+entity "СправочникСтатусовУведомления" as NotificationStatus {
+    *статусУведомленияId : UUID <<PK>>
+    --
+    *код : TEXT UNIQUE
+    *название : TEXT
+}
+
+entity "Уведомление" as Notification {
+    *уведомлениеId : UUID <<PK>>
+    --
+    заказId : UUID <<FK>> ?
+    *получательПользовательId : UUID <<FK>>
+    *статусУведомленияId : UUID <<FK>>
+    канал : TEXT
+    текст : TEXT
+    отправленоВ : TIMESTAMP ?
+}
+
+
+Account }o--|| Client
+
+User ||--|| Client
+User ||--|| Employee
+
+Order }o--|| Client
+Order }o--|| Account
+Order }o--|| Branch
+Order }o--|| OrderStatus
+
+History }o--|| Order
+History }o--|| OrderStatus
+History }o--o| User : изменено_кем
+History }o--o| User : инициатор_отмены
+
+TransportRequest }o--|| Order
+Collection |o--|| TransportRequest
+Collection }o--|| CollectionStatus
+
+Notification }o--o| Order
+Notification }o--|| User
+Notification }o--|| NotificationStatus
+
+Branch ||--o{ Employee : сотрудники
+
+@enduml
